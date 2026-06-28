@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>GTW Ops Dashboard · DHL Express GDL</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --red: #C8102E;
+    --yellow: #FFCC00;
+    --navy: #1A1A2E;
+    --steel: #2E4057;
+    --teal: #065A82;
+    --green: #047857;
+    --orange: #EA580C;
+    --purple: #6366F1;
+    --light: #F8F9FA;
+    --muted: #6B7280;
+    --border: #E5E7EB;
+    --white: #FFFFFF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--light);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--navy);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,.3);
+  }
+  .header-bar {
+    height: 4px;
+    background: linear-gradient(90deg, var(--red) 60%, var(--yellow) 100%);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    gap: 12px;
+  }
+  .logo-block { display: flex; align-items: center; gap: 10px; }
+  .logo-dhl {
+    background: var(--yellow);
+    color: var(--red);
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+  .header-title {
+    font-size: 13px;
+    color: #CBD5E1;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .header-title strong { color: var(--white); font-size: 14px; display: block; }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: #94A3B8;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: #22C55E;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; }
+    50% { opacity:.3; }
+  }
+
+  /* ── FILTERS ── */
+  .filters-wrap {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+  }
+  .filters-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .filters-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+  .filter-group label { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .filter-group select {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--navy);
+    background: var(--white);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .filter-group select:focus { outline: none; border-color: var(--red); }
+
+  .btn-reset {
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    align-self: flex-end;
+    white-space: nowrap;
+    transition: background .15s;
+  }
+  .btn-reset:hover { background: #A50E26; }
+
+  /* ── TABS ── */
+  .tabs-wrap {
+    background: var(--white);
+    border-bottom: 2px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab {
+    padding: 11px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .tab.active { color: var(--red); border-bottom-color: var(--red); }
+  .tab:hover:not(.active) { color: var(--navy); }
+
+  /* ── CONTENT ── */
+  .content { padding: 14px 16px 80px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    border-left: 4px solid var(--border);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .kpi-card:active { transform: scale(.97); }
+  .kpi-card.red   { border-left-color: var(--red); }
+  .kpi-card.teal  { border-left-color: var(--teal); }
+  .kpi-card.green { border-left-color: var(--green); }
+  .kpi-card.orange{ border-left-color: var(--orange); }
+  .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .kpi-value { font-size: 28px; font-weight: 800; line-height: 1; }
+  .kpi-card.red   .kpi-value { color: var(--red); }
+  .kpi-card.teal  .kpi-value { color: var(--teal); }
+  .kpi-card.green .kpi-value { color: var(--green); }
+  .kpi-card.orange .kpi-value { color: var(--orange); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* ── CHART CARDS ── */
+  .chart-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    margin-bottom: 12px;
+  }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 3px;
+  }
+  .chart-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 280px; }
+
+  /* ── KPI TARGETS TABLE ── */
+  .kpi-target-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .kpi-target-header {
+    background: var(--navy);
+    color: white;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kpi-row:last-child { border-bottom: none; }
+  .kpi-row-name { font-size: 12px; font-weight: 700; color: var(--navy); }
+  .kpi-row-formula { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .badge.target { background: #DCFCE7; color: var(--green); }
+  .badge.actual-red { background: #FEE2E2; color: var(--red); }
+  .badge.actual-ok { background: #DCFCE7; color: var(--green); }
+
+  /* ── SEMAFORO ── */
+  .semaforo-wrap {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .semaforo-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    opacity: .25;
+  }
+  .semaforo-dot.on { opacity: 1; }
+  .dot-red { background: #EF4444; }
+  .dot-yellow { background: #F59E0B; }
+  .dot-green { background: #22C55E; }
+
+  /* ── ACCIONABLES ── */
+  .accion-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    margin-bottom: 10px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .accion-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: white;
+    flex-shrink: 0;
+  }
+  .accion-body { flex: 1; }
+  .accion-title { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .accion-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .accion-badge {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    margin-bottom: 6px; display: inline-block;
+  }
+  .badge-alto { background: #FEE2E2; color: var(--red); }
+  .badge-medio { background: #FEF3C7; color: #92400E; }
+  .badge-bajo { background: #F3F4F6; color: var(--muted); }
+
+  /* ── HORIZONTAL BAR ── */
+  .hbar-item { margin-bottom: 12px; }
+  .hbar-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--navy);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .hbar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .hbar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── FOOTER ── */
+  .footer-note {
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 12px 0;
+  }
+
+  /* ── INSIGHT BOX ── */
+  .insight-box {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--steel) 100%);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    color: white;
+  }
+  .insight-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--yellow);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .insight-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #CBD5E1;
+  }
+  .insight-text strong { color: white; }
+  .insight-text .highlight { color: var(--yellow); font-weight: 700; }
+
+  /* responsive tweak */
+  @media (max-width: 360px) {
+    .kpi-value { font-size: 22px; }
+    .header-title strong { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-bar"></div>
+  <div class="header-inner">
+    <div class="logo-block">
+      <span class="logo-dhl">DHL</span>
+      <div class="header-title">
+        <strong>GTW Ops Dashboard</strong>
+        Aduana GDL · Sep–Oct 2025
+      </div>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      26,609 waybills
+    </div>
+  </div>
+</header>
+
+<!-- FILTERS -->
+<div class="filters-wrap">
+  <div class="filters-label">🔽 Filtrar análisis</div>
+  <div class="filters-row">
+    <div class="filter-group">
+      <label>Clase de Valor</label>
+      <select id="f-value" onchange="applyFilters()">
+        <option value="all">Todas</option>
+        <option value="D-Deminimus">D-Deminimus (&lt;$800)</option>
+        <option value="L-Low Value">L-Low Value</option>
+        <option value="H-High Value">H-High Value (&gt;$2,500)</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Estado</label>
+      <select id="f-check" onchange="applyFilters()">
+        <option value="all">Todos</option>
+        <option value="UD">Sin Demora (UD)</option>
+        <option value="CD">Con Demora (CD)</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Causa</label>
+      <select id="f-causa" onchange="applyFilters()">
+        <option value="all">Todas</option>
+        <option value="OTHER REGULATORY CLEARANCE">Other Regulatory</option>
+        <option value="CUSTOMS PHYSICAL EXAM">Physical Exam</option>
+        <option value="FORMAL CLEARANCE">Formal Clearance</option>
+        <option value="COMMERCIAL TAX ID NUMBER IS MISSING">Tax ID Missing</option>
+        <option value="CATEGORY 1 EXAM">Category 1 Exam</option>
+        <option value="3RD PARTY BROKER CLEARANCE">3rd Party Broker</option>
+      </select>
+    </div>
+    <button class="btn-reset" onclick="resetFilters()">↺ Reset</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tab active" onclick="switchTab('resumen')">Resumen</div>
+  <div class="tab" onclick="switchTab('demoras')">Demoras</div>
+  <div class="tab" onclick="switchTab('kpis')">KPIs</div>
+  <div class="tab" onclick="switchTab('accionables')">Accionables</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- TAB: RESUMEN -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="content">
+<div class="tab-panel active" id="tab-resumen">
+
+  <div class="kpi-grid">
+    <div class="kpi-card teal">
+      <div class="kpi-label">Total Waybills</div>
+      <div class="kpi-value" id="k-total">26,609</div>
+      <div class="kpi-sub">Sep–Oct 2025</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Sin Demora (UD)</div>
+      <div class="kpi-value" id="k-ud">78.6%</div>
+      <div class="kpi-sub" id="k-ud-n">20,914 envíos</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Con Demora (CD)</div>
+      <div class="kpi-value" id="k-cd">21.4%</div>
+      <div class="kpi-sub" id="k-cd-n">5,689 envíos</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Liberados en 1 Día</div>
+      <div class="kpi-value" id="k-d1">50.6%</div>
+      <div class="kpi-sub" id="k-d1-n">13,310 envíos</div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <div class="insight-label">💡 Hallazgo principal</div>
+    <div class="insight-text">
+      Los envíos de <strong>Alto Valor (&gt;$2,500 USD)</strong> tienen una tasa de demora de
+      <span class="highlight">57.4%</span> — <strong>8.3× mayor</strong> que los de valor mínimo (6.9%).
+      Semiconductores e ICs para Flextronics y Texas Instruments concentran el problema.
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Distribución de Tiempos de Liberación</div>
+    <div class="chart-sub">Días hasta liberación aduanal completa</div>
+    <div class="chart-wrap">
+      <canvas id="chart-tiempo"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">% Demora por Clase de Valor</div>
+    <div class="chart-sub">Tasa CD por categoría de valor declarado</div>
+    <div class="chart-wrap">
+      <canvas id="chart-value"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Región de Origen</div>
+    <div class="chart-sub">Volumen de waybills por región</div>
+    <div id="hbar-origen"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- TAB: DEMORAS -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-demoras">
+
+  <div class="kpi-grid">
+    <div class="kpi-card red">
+      <div class="kpi-label">Total CD</div>
+      <div class="kpi-value" id="d-total-cd">5,689</div>
+      <div class="kpi-sub">envíos con demora</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Demora Promedio</div>
+      <div class="kpi-value">61.9h</div>
+      <div class="kpi-sub">≈ 2.6 días hábiles</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Causas de Demora</div>
+    <div class="chart-sub">Frecuencia por tipo de falla — toca para ver detalle</div>
+    <div class="chart-wrap tall">
+      <canvas id="chart-causas"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Causa × Clase de Valor</div>
+    <div class="chart-sub" id="causa-x-value-sub">Selecciona una clase de valor arriba para filtrar</div>
+    <div id="hbar-causa-value"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Top Consignees con Demoras</div>
+    <div class="chart-sub">Empresas con más envíos CD</div>
+    <div id="hbar-consignees"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- TAB: KPIs -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-kpis">
+
+  <div class="insight-box">
+    <div class="insight-label">📊 Sistema de Medición Propuesto</div>
+    <div class="insight-text">
+      4 KPIs diseñados para dar <strong>visibilidad operativa en tiempo real</strong> a la aduana GDL-GTW.
+      Actualizables diariamente desde el GTW System vía Power BI.
+    </div>
+  </div>
+
+  <div class="kpi-target-card">
+    <div class="kpi-target-header">KPI 1 · Tasa de Liberación en 1 Día (TL1D)</div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Fórmula</div>
+        <div class="kpi-row-formula">Waybills día 1 ÷ Total × 100</div>
+      </div>
+      <div class="badge target">Target ≥60%</div>
+      <div class="badge actual-red">Actual 50.6%</div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Semáforo actual</div>
+        <div class="kpi-row-formula">Por debajo del target — acción requerida</div>
+      </div>
+      <div class="semaforo-wrap">
+        <div class="semaforo-dot dot-red on"></div>
+        <div class="semaforo-dot dot-yellow"></div>
+        <div class="semaforo-dot dot-green"></div>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Medición</div>
+        <div class="kpi-row-formula">Dashboard mensual · Power BI / GTW System</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-target-card">
+    <div class="kpi-target-header">KPI 2 · Índice de Demora (ID)</div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Fórmula</div>
+        <div class="kpi-row-formula">Waybills CD ÷ Total × 100</div>
+      </div>
+      <div class="badge target">Target ≤15%</div>
+      <div class="badge actual-red">Actual 21.4%</div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Semáforo actual</div>
+        <div class="kpi-row-formula">Supera el límite máximo — crítico</div>
+      </div>
+      <div class="semaforo-wrap">
+        <div class="semaforo-dot dot-red on"></div>
+        <div class="semaforo-dot dot-yellow"></div>
+        <div class="semaforo-dot dot-green"></div>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Medición</div>
+        <div class="kpi-row-formula">Reporte semanal · semáforo Verde/Amarillo/Rojo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-target-card">
+    <div class="kpi-target-header">KPI 3 · Tiempo Medio de Liberación (TML)</div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Fórmula</div>
+        <div class="kpi-row-formula">Σ(Tiempo liberación) ÷ Total waybills</div>
+      </div>
+      <div class="badge target">Target ≤1.5d</div>
+      <div class="badge actual-red">Actual ~2.1d</div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Semáforo actual</div>
+        <div class="kpi-row-formula">Por encima del target — monitorear</div>
+      </div>
+      <div class="semaforo-wrap">
+        <div class="semaforo-dot dot-red"></div>
+        <div class="semaforo-dot dot-yellow on"></div>
+        <div class="semaforo-dot dot-green"></div>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Medición</div>
+        <div class="kpi-row-formula">Por facilidad: GTW · TLA · GDL</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-target-card">
+    <div class="kpi-target-header">KPI 4 · Tasa de Error Documental (TED)</div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Fórmula</div>
+        <div class="kpi-row-formula">Waybills Tax ID Missing ÷ Total × 100</div>
+      </div>
+      <div class="badge target">Target ≤2%</div>
+      <div class="badge actual-red">Actual 8.2%</div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Semáforo actual</div>
+        <div class="kpi-row-formula">4× por encima del target — crítico</div>
+      </div>
+      <div class="semaforo-wrap">
+        <div class="semaforo-dot dot-red on"></div>
+        <div class="semaforo-dot dot-yellow"></div>
+        <div class="semaforo-dot dot-green"></div>
+      </div>
+    </div>
+    <div class="kpi-row">
+      <div>
+        <div class="kpi-row-name">Mitigación</div>
+        <div class="kpi-row-formula">Pre-alert automático + validación shipper</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Target vs. Actual · Resumen Visual</div>
+    <div class="chart-sub">Brecha entre estado actual y objetivos propuestos</div>
+    <div class="chart-wrap">
+      <canvas id="chart-kpi-gap"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- TAB: ACCIONABLES -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-accionables">
+
+  <div class="insight-box">
+    <div class="insight-label">🎯 Plan de Acción · 6 Accionables</div>
+    <div class="insight-text">
+      Priorizados por impacto esperado en reducción del Índice de Demora (ID).
+      Los 2 de impacto <strong>Alto</strong> atacan las causas más grandes y controlables.
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--red)">1</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-alto">Impacto Alto</span>
+      <div class="accion-title">Validación documental preventiva</div>
+      <div class="accion-desc">Implementar pre-alert automático con validación de RFC/Tax ID antes del arribo. Meta: reducir TED del 8.2% al 2% en 90 días. Afecta a 2,186 envíos actuales.</div>
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--teal)">2</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-alto">Impacto Alto</span>
+      <div class="accion-title">Fast-track para H-High Value</div>
+      <div class="accion-desc">Canal prioritario para envíos &gt;$2,500 USD con agente aduanal dedicado. Reducir tasa CD de 57% a &lt;30% en semiconductores e ICs para Flextronics y TI.</div>
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--purple)">3</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-medio">Impacto Medio</span>
+      <div class="accion-title">Dashboard operativo en Power BI</div>
+      <div class="accion-desc">Tablero en tiempo real con TL1D, ID y TML por facilidad (GTW, TLA, GDL). Actualización diaria automática desde GTW System. Versión móvil incluida.</div>
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--green)">4</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-medio">Impacto Medio</span>
+      <div class="accion-title">Capacitación a shippers recurrentes</div>
+      <div class="accion-desc">Programa de alineación con top 10 shippers (AVNET, NXP, Flextronics, TI) para estandarizar documentación y reducir Formal Clearance en envíos B2B.</div>
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--orange)">5</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-medio">Impacto Medio</span>
+      <div class="accion-title">SLA con brokers externos (3rd Party)</div>
+      <div class="accion-desc">Acuerdo de nivel de servicio exigiendo liberación en ≤24h para productos con proceso UD. Afecta a 1,185 waybills actualmente sin SLA formal.</div>
+    </div>
+  </div>
+
+  <div class="accion-card">
+    <div class="accion-num" style="background:var(--muted)">6</div>
+    <div class="accion-body">
+      <span class="accion-badge badge-bajo">Impacto Bajo</span>
+      <div class="accion-title">Review mensual de KPIs con equipos GTW</div>
+      <div class="accion-desc">Reunión mensual con operaciones, aduana y transporte para revisar indicadores y definir acciones correctivas. Cadencia de mejora continua.</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Roadmap de Implementación</div>
+    <div class="chart-sub">6 meses · 3 fases de ejecución</div>
+    <div id="roadmap-vis"></div>
+  </div>
+
+</div>
+</div><!-- /content -->
+
+<div class="footer-note">
+  Análisis: Alejandro Hernández · DHL Express México · Junio 2026<br>
+  Base: 26,609 waybills · GDL-GTW · Sep–Oct 2025
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────
+const RAW = {
+  summary: { total:26609, ud:20914, cd:5689, d1:13310, ud_pct:78.6, cd_pct:21.4, d1_pct:50.6, avg_delay_hrs:61.9 },
+  causas: { "OTHER REGULATORY CLEARANCE":7366,"CUSTOMS PHYSICAL EXAM":6673,"FORMAL CLEARANCE":4361,"COMMERCIAL TAX ID NUMBER IS MISSING":2186,"CATEGORY 1 EXAM":1880,"3RD PARTY BROKER CLEARANCE":1185,"CATEGORY 3 EXAM":1143,"PENDING ENTRY":679 },
+  tiempo_dist: { "1":13310,"2":8729,">6":1247,"3":1200,"4":883,"5":518,"6":392 },
+  value_class_cd_rate: { "D-Deminimus":6.9,"H-High Value":57.4,"L-Low Value":29.7 },
+  value_class_counts: { "D-Deminimus":12904,"L-Low Value":10972,"H-High Value":2686 },
+  top_cd_consignees: { "FLEXTRONICS MFG MEX":111,"TEXAS INSTRUMENTS MX":100,"TI DE MEXICO S DE RL":72,"FLEXTRONICS MFG":60,"FLEXTRONICS MEX S.A.":56,"SMTO ENGINEERING":46,"TI MEXICO":32,"FLEXTRONICS MEXSACV":30 },
+  orig_regions: { "AMERICAS":17565,"CHINA":3615,"ASIA PAC (excl China)":2939,"EUROPE":2434,"MIDDLE EAST":48 },
+  causa_x_value: [
+    {vc:"D-Deminimus",causa:"OTHER REGULATORY CLEARANCE",count:4822},
+    {vc:"D-Deminimus",causa:"CUSTOMS PHYSICAL EXAM",count:4370},
+    {vc:"D-Deminimus",causa:"COMMERCIAL TAX ID NUMBER IS MISSING",count:987},
+    {vc:"D-Deminimus",causa:"CATEGORY 1 EXAM",count:1050},
+    {vc:"D-Deminimus",causa:"FORMAL CLEARANCE",count:62},
+    {vc:"H-High Value",causa:"FORMAL CLEARANCE",count:1528},
+    {vc:"H-High Value",causa:"3RD PARTY BROKER CLEARANCE",count:1054},
+    {vc:"H-High Value",causa:"CUSTOMS PHYSICAL EXAM",count:27},
+    {vc:"L-Low Value",causa:"FORMAL CLEARANCE",count:2770},
+    {vc:"L-Low Value",causa:"OTHER REGULATORY CLEARANCE",count:2537},
+    {vc:"L-Low Value",causa:"CUSTOMS PHYSICAL EXAM",count:2275},
+    {vc:"L-Low Value",causa:"COMMERCIAL TAX ID NUMBER IS MISSING",count:1179},
+    {vc:"L-Low Value",causa:"CATEGORY 1 EXAM",count:829},
+  ]
+};
+
+const COLORS = {
+  red:'#C8102E', yellow:'#FFCC00', navy:'#1A1A2E',
+  teal:'#065A82', green:'#047857', orange:'#EA580C',
+  purple:'#6366F1', muted:'#6B7280', border:'#E5E7EB'
+};
+const CAUSA_COLORS = ['#1A1A2E','#C8102E','#6366F1','#EA580C','#065A82','#047857','#BE185D','#94A3B8'];
+const VALUE_COLORS = { 'D-Deminimus': COLORS.green, 'L-Low Value': COLORS.orange, 'H-High Value': COLORS.red };
+
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+Chart.defaults.color = '#6B7280';
+
+let charts = {};
+
+// ─── TAB SWITCH ───────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['resumen','demoras','kpis','accionables'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p=>{
+    p.classList.toggle('active', p.id==='tab-'+name);
+  });
+}
+
+// ─── FILTERS ──────────────────────────────────────────────
+let activeFilters = { value:'all', check:'all', causa:'all' };
+
+function applyFilters() {
+  activeFilters.value = document.getElementById('f-value').value;
+  activeFilters.check = document.getElementById('f-check').value;
+  activeFilters.causa = document.getElementById('f-causa').value;
+  updateAll();
+}
+
+function resetFilters() {
+  document.getElementById('f-value').value = 'all';
+  document.getElementById('f-check').value = 'all';
+  document.getElementById('f-causa').value = 'all';
+  activeFilters = { value:'all', check:'all', causa:'all' };
+  updateAll();
+}
+
+// ─── FILTERED DATA ────────────────────────────────────────
+function getFilteredCausas() {
+  if (activeFilters.value === 'all') return RAW.causas;
+  const res = {};
+  RAW.causa_x_value.filter(r => r.vc === activeFilters.value).forEach(r => {
+    res[r.causa] = (res[r.causa]||0) + r.count;
+  });
+  return res;
+}
+
+function getTiempoDist() {
+  // simplified — full dataset breakdown
+  return { "1":13310,"2":8729,"3":1200,"4":883,"5":518,"6":392,">6":1247 };
+}
+
+// ─── RENDER HELPERS ───────────────────────────────────────
+function renderHBar(containerId, data, colorFn, maxVal) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const max = maxVal || Math.max(...Object.values(data));
+  el.innerHTML = Object.entries(data).map(([label, val]) => `
+    <div class="hbar-item">
+      <div class="hbar-label-row">
+        <span>${label}</span>
+        <span style="font-weight:700">${typeof val === 'number' && val < 100 ? val.toFixed(1)+'%' : val.toLocaleString()}</span>
+      </div>
+      <div class="hbar-track">
+        <div class="hbar-fill" style="width:${(val/max*100).toFixed(1)}%;background:${colorFn ? colorFn(label,val) : COLORS.teal}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+// ─── CHARTS ───────────────────────────────────────────────
+function buildTiempoChart() {
+  destroyChart('tiempo');
+  const data = getTiempoDist();
+  const labels = ['1 día','2 días','3 días','4 días','5 días','6 días','>6 días'];
+  const values = [data['1']||0, data['2']||0, data['3']||0, data['4']||0, data['5']||0, data['6']||0, data['>6']||0];
+  const bgColors = [COLORS.green, COLORS.teal, '#2E4057', COLORS.orange, '#F59E0B', '#EF4444', COLORS.red];
+
+  charts['tiempo'] = new Chart(document.getElementById('chart-tiempo'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: bgColors, borderRadius: 6, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} waybills` } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#F3F4F6' }, ticks: { callback: v => v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+function buildValueChart() {
+  destroyChart('value');
+  const labels = ['D-Deminimus\n(<$800)', 'L-Low Value', 'H-High Value\n(>$2,500)'];
+  const values = [6.9, 29.7, 57.4];
+  const colors = [COLORS.green, COLORS.orange, COLORS.red];
+
+  charts['value'] = new Chart(document.getElementById('chart-value'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 6, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% con demora` } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { max: 70, grid: { color: '#F3F4F6' }, ticks: { callback: v => v+'%' } }
+      }
+    }
+  });
+}
+
+function buildCausasChart() {
+  destroyChart('causas');
+  const filtered = getFilteredCausas();
+  const sorted = Object.entries(filtered).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  const shortLabels = {
+    'OTHER REGULATORY CLEARANCE': 'Other Regulatory',
+    'CUSTOMS PHYSICAL EXAM': 'Physical Exam',
+    'FORMAL CLEARANCE': 'Formal Clearance',
+    'COMMERCIAL TAX ID NUMBER IS MISSING': 'Tax ID Missing',
+    'CATEGORY 1 EXAM': 'Category 1 Exam',
+    '3RD PARTY BROKER CLEARANCE': '3rd Party Broker',
+    'CATEGORY 3 EXAM': 'Category 3 Exam',
+    'PENDING ENTRY': 'Pending Entry',
+  };
+
+  charts['causas'] = new Chart(document.getElementById('chart-causas'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(([k]) => shortLabels[k]||k),
+      datasets: [{ data: sorted.map(([,v])=>v), backgroundColor: CAUSA_COLORS, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} waybills` } }
+      },
+      scales: {
+        x: { grid: { color: '#F3F4F6' }, ticks: { callback: v => v.toLocaleString() } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function buildKpiGapChart() {
+  destroyChart('kpi-gap');
+  charts['kpi-gap'] = new Chart(document.getElementById('chart-kpi-gap'), {
+    type: 'bar',
+    data: {
+      labels: ['TL1D\n(Liberación 1 día)', 'ID\n(Índice demora)', 'TML\n(Tiempo medio)', 'TED\n(Error documental)'],
+      datasets: [
+        { label: 'Target', data: [60, 15, 1.5, 2], backgroundColor: COLORS.green+'AA', borderRadius: 5, borderSkipped: false },
+        { label: 'Actual', data: [50.6, 21.4, 2.1, 8.2], backgroundColor: COLORS.red+'AA', borderRadius: 5, borderSkipped: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}` } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#F3F4F6' } }
+      }
+    }
+  });
+}
+
+function buildRoadmap() {
+  const el = document.getElementById('roadmap-vis');
+  if (!el) return;
+  const phases = [
+    { months:'Mes 1-2', label:'DIAGNÓSTICO', color:COLORS.teal, items:['Levantamiento procesos actuales','Entrevistas stakeholders','Documentación AS-IS','Identificación variabilidades'] },
+    { months:'Mes 3-4', label:'IMPLEMENTACIÓN', color:'#2E4057', items:['Diseño flujos TO-BE','SOPs y manuales','Piloto 1 aduana','Capacitación equipos'] },
+    { months:'Mes 5-6', label:'ESCALAMIENTO', color:COLORS.red, items:['Rollout todas aduanas','Activación KPI dashboard','Review mensual directivos','Mejora continua'] },
+  ];
+  el.innerHTML = phases.map(p=>`
+    <div style="margin-bottom:10px;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)">
+      <div style="background:${p.color};color:white;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:700;font-size:13px">${p.label}</span>
+        <span style="font-size:11px;opacity:.8">${p.months}</span>
+      </div>
+      <div style="background:white;padding:12px 14px">
+        ${p.items.map(i=>`<div style="font-size:12px;color:#2E4057;padding:3px 0;display:flex;gap:8px"><span style="color:${p.color};font-weight:700">▸</span>${i}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── UPDATE ALL ───────────────────────────────────────────
+function updateAll() {
+  // KPI cards update based on value class filter
+  let total, ud, cd, d1;
+  if (activeFilters.value === 'all') {
+    total = RAW.summary.total; ud = RAW.summary.ud; cd = RAW.summary.cd; d1 = RAW.summary.d1;
+  } else {
+    const vc_total = RAW.value_class_counts[activeFilters.value] || 0;
+    const cd_rate = (RAW.value_class_cd_rate[activeFilters.value]||0) / 100;
+    total = vc_total; cd = Math.round(vc_total * cd_rate); ud = total - cd; d1 = '-';
+  }
+  document.getElementById('k-total').textContent = total.toLocaleString();
+  document.getElementById('k-ud').textContent = total > 0 ? (ud/total*100).toFixed(1)+'%' : '-';
+  document.getElementById('k-ud-n').textContent = ud.toLocaleString() + ' envíos';
+  document.getElementById('k-cd').textContent = total > 0 ? (cd/total*100).toFixed(1)+'%' : '-';
+  document.getElementById('k-cd-n').textContent = cd.toLocaleString() + ' envíos';
+  document.getElementById('k-d1').textContent = activeFilters.value === 'all' ? '50.6%' : '-';
+  document.getElementById('d-total-cd').textContent = cd.toLocaleString();
+
+  // Charts
+  buildTiempoChart();
+  buildValueChart();
+  buildCausasChart();
+
+  // Causa x value hbar
+  const vc = activeFilters.value;
+  const cxv = vc === 'all'
+    ? Object.fromEntries(RAW.causa_x_value.reduce((m,r)=>{ m.set(r.causa,(m.get(r.causa)||0)+r.count); return m; }, new Map()))
+    : Object.fromEntries(RAW.causa_x_value.filter(r=>r.vc===vc).map(r=>[r.causa, r.count]));
+
+  const shortL = { 'OTHER REGULATORY CLEARANCE':'Other Regulatory','CUSTOMS PHYSICAL EXAM':'Physical Exam','FORMAL CLEARANCE':'Formal Clearance','COMMERCIAL TAX ID NUMBER IS MISSING':'Tax ID Missing','CATEGORY 1 EXAM':'Category 1','3RD PARTY BROKER CLEARANCE':'3rd Party Broker','CATEGORY 3 EXAM':'Category 3','PENDING ENTRY':'Pending Entry' };
+  const cxvShort = Object.fromEntries(Object.entries(cxv).map(([k,v])=>[shortL[k]||k,v]));
+  const cxvSorted = Object.fromEntries(Object.entries(cxvShort).sort((a,b)=>b[1]-a[1]).slice(0,6));
+
+  document.getElementById('causa-x-value-sub').textContent =
+    vc === 'all' ? 'Todas las clases de valor · top causas' : `Filtro activo: ${vc}`;
+  renderHBar('hbar-causa-value', cxvSorted, (_,v) => {
+    const max = Math.max(...Object.values(cxvSorted));
+    const pct = v/max;
+    return pct > .7 ? COLORS.red : pct > .4 ? COLORS.orange : COLORS.teal;
+  });
+
+  // Consignees
+  renderHBar('hbar-consignees', RAW.top_cd_consignees,
+    (_,v) => v > 80 ? COLORS.red : v > 50 ? COLORS.orange : COLORS.teal);
+
+  // Origins
+  const origTotal = Object.values(RAW.orig_regions).reduce((a,b)=>a+b,0);
+  const origPct = Object.fromEntries(Object.entries(RAW.orig_regions).map(([k,v])=>[k, parseFloat((v/origTotal*100).toFixed(1))]));
+  renderHBar('hbar-origen', origPct,
+    (k) => k==='AMERICAS' ? COLORS.teal : k==='CHINA' ? COLORS.red : k.includes('ASIA') ? COLORS.orange : COLORS.purple,
+    100);
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateAll();
+  buildKpiGapChart();
+  buildRoadmap();
+});
+</script>
+</body>
+</html>
